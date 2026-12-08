@@ -29,6 +29,12 @@
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
                     {{ $branch->address }}
                 </p>
+                @if($branch->open_time && $branch->close_time)
+                <p class="text-white/50 text-xs mt-1">
+                    Buka {{ \Carbon\Carbon::parse($branch->open_time)->format('H:i') }}–{{ \Carbon\Carbon::parse($branch->close_time)->format('H:i') }}
+                    · antrean hanya diterima bila estimasi selesai sebelum jam tutup
+                </p>
+                @endif
             </div>
         </div>
     </div>

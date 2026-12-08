@@ -109,6 +109,15 @@ class WalkinQueueController extends Controller
             }
         }
 
+        // Aturan jam tutup: antrean walk-in juga harus selesai sebelum cabang tutup.
+        $window = app(\App\Services\QueueWindowService::class)->evaluate($branch, $barber, $service);
+        if (! $window['ok']) {
+            return back()->withInput()->with(
+                'error',
+                "Walk-in ditolak: {$window['reason']}. Pilih layanan lebih singkat atau barber lain."
+            );
+        }
+
         // Use or create a system "walk-in" user as placeholder for customer_id
         $guestUser = \App\Models\User::firstOrCreate(
             ['email' => 'walkin@system.local'],

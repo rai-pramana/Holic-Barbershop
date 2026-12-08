@@ -147,6 +147,17 @@ class QueueController extends Controller
             }
         }
 
+        // Aturan jam tutup: antrean hanya diterima bila estimasi selesai
+        // (tunggu + durasi layanan) masih sebelum cabang tutup.
+        $window = app(\App\Services\QueueWindowService::class)->evaluate($branch, $barber, $service);
+        if (! $window['ok']) {
+            return back()->withInput()->with(
+                'error',
+                "Tidak bisa mengambil antrean di {$branch->name}: {$window['reason']}. "
+                . 'Pilih layanan yang lebih singkat, barber lain, atau datang lagi besok.'
+            );
+        }
+
         $queueNumber = null;
         $queue = null;
 
@@ -163,7 +174,7 @@ class QueueController extends Controller
                 'branch_id'    => $branch->id,
                 'status'       => Queue::STATUS_PENDING,
                 'notes'        => $request->notes,
-                'expired_at'   => now()->addMinutes(60),
+                'expired_at'   => app(\App\Services\QueueWindowService::class)->checkinDeadline($branch, $service),
             ]);
         });
 
