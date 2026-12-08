@@ -22,6 +22,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         * { font-family: 'Plus Jakarta Sans', sans-serif; }
+        /* iOS Safari auto-zoom saat fokus ke input ber-font <16px.
+           Naikkan ke 16px di layar HP agar halaman tidak ikut ter-zoom. */
+        @media (max-width: 640px) {
+            input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+            select, textarea { font-size: 16px !important; }
+        }
         .gradient-text { background: linear-gradient(135deg, #0f172a, #475569); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
         .glass { background: rgba(255,255,255,0.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.15); }
 
@@ -64,7 +70,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="h-full bg-gray-50 flex flex-col">
+<body class="h-full bg-gray-50 flex flex-col overflow-x-hidden">
 
 {{-- Navigation --}}
 <nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
@@ -206,7 +212,7 @@
 @endif
 
 {{-- Main Content --}}
-<main class="@yield('main-class', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8') flex-1" id="live-content">
+<main class="@yield('main-class', 'w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8') flex-1" id="live-content">
     @yield('content')
 </main>
 

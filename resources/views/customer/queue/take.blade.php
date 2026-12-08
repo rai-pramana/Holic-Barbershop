@@ -213,7 +213,7 @@
                     backdrop-blur-md md:backdrop-blur-none
                     border-t border-gray-100 md:border-0
                     px-4 pt-3 pb-5 md:p-0
-                    -mx-4 md:mx-0 mt-4">
+                    mt-4">
 
             <button type="submit" id="submit-btn"
                     class="w-full flex items-center justify-center gap-2.5

@@ -13,6 +13,7 @@
         <div class="p-4">
             <div id="qr-reader" class="rounded-xl overflow-hidden"></div>
             <p id="qr-status" class="text-center text-sm text-gray-500 mt-3">Menginisialisasi kamera...</p>
+            <p id="qr-error" class="hidden text-center text-xs font-semibold text-red-600 mt-2"></p>
             {{-- Fallback: coba lagi + upload foto QR (muncul saat kamera gagal) --}}
             <div id="qr-fallback" class="hidden mt-3 space-y-2">
                 <button id="qr-retry" type="button" onclick="retryQrCamera()"
@@ -32,12 +33,29 @@
 @push('scripts')
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
+// Pesan error yang tidak hilang saat kamera di-restart
+function qrError(msg) {
+    const el = document.getElementById('qr-error');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+}
+function clearQrError() {
+    const el = document.getElementById('qr-error');
+    el.textContent = '';
+    el.classList.add('hidden');
+}
+
 let html5QrCode = null;
+let qrBusy = false;
 
 function openQrScanner() {
     const modal = document.getElementById('qr-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+
+    clearQrError();
+    document.getElementById('qr-status').textContent = 'Menyiapkan kamera...';
+    hideQrFallback();
 
     // Kamera browser hanya diizinkan pada HTTPS atau localhost.
     if (!window.isSecureContext) {
@@ -49,10 +67,26 @@ function openQrScanner() {
         return;
     }
 
-    document.getElementById('qr-status').textContent = 'Menginisialisasi kamera...';
-    hideQrFallback();
+    startQrCamera();
+}
+
+// Mulai / memulai ulang kamera tanpa menutup modal.
+async function startQrCamera() {
+    if (!window.isSecureContext) return;
+
+    // Bersihkan instance lama agar start ulang tidak bentrok di elemen yang sama.
+    if (html5QrCode) {
+        try { await html5QrCode.stop(); } catch (e) { /* sudah berhenti */ }
+        html5QrCode = null;
+    }
+    const reader = document.getElementById('qr-reader');
+    if (reader) reader.innerHTML = '';
 
     html5QrCode = new Html5Qrcode('qr-reader');
+
+    document.getElementById('qr-status').textContent = 'Menginisialisasi kamera...';
+    hideQrFallback();
+    qrBusy = false;
 
     const config = { fps: 10, qrbox: { width: 240, height: 240 } };
 
@@ -60,12 +94,12 @@ function openQrScanner() {
         { facingMode: 'environment' },
         config,
         (decodedText) => {
+            if (qrBusy) return;      // abaikan decode ganda
+            qrBusy = true;
             if (html5QrCode) html5QrCode.stop().catch(() => {});
             handleQrDecoded(decodedText);
         },
-        (errorMessage) => {
-            // Ignore scan errors — normal during scanning
-        }
+        () => { /* error frame — normal saat memindai */ }
     ).then(() => {
         document.getElementById('qr-status').textContent = 'Scan QR yang ada di loket barbershop';
     }).catch((err) => {
@@ -112,18 +146,52 @@ function handleQrFile(input) {
     input.value = '';
 }
 
-function handleQrDecoded(decodedText) {
-    document.getElementById('qr-status').textContent = '✅ QR berhasil dibaca, mengalihkan...';
-    // Only follow URLs from our domain
+async function handleQrDecoded(decodedText) {
+    const statusEl = document.getElementById('qr-status');
+    clearQrError();
+
+    let url;
     try {
-        const url = new URL(decodedText);
-        if (url.host === window.location.host) {
-            window.location.href = decodedText;
-        } else {
-            document.getElementById('qr-status').textContent = '⚠️ QR tidak valid untuk aplikasi ini.';
+        url = new URL(decodedText);
+    } catch (e) {
+        qrError('⚠️ Format QR tidak dikenali.');
+        startQrCamera();
+        return;
+    }
+
+    // Hanya izinkan URL dari domain aplikasi ini
+    if (url.host !== window.location.host) {
+        qrError('⚠️ QR tidak valid untuk aplikasi ini.');
+        startQrCamera();
+        return;
+    }
+
+    // Hanya QR check-in cabang
+    if (!/^\/customer\/checkin\/\d+\/?$/.test(url.pathname)) {
+        qrError('⚠️ QR ini bukan QR check-in cabang.');
+        startQrCamera();
+        return;
+    }
+
+    statusEl.textContent = '✅ QR terbaca — memeriksa...';
+
+    try {
+        // Cek dulu ke server: modal hanya ditutup bila check-in benar-benar sukses.
+        const res = await fetch(url.toString(), { credentials: 'same-origin', redirect: 'follow' });
+        const finalUrl = new URL(res.url);
+        const success = res.ok && /\/customer\/queue\/\d+\/status/.test(finalUrl.pathname);
+
+        if (success) {
+            statusEl.textContent = '✅ Check-in berhasil, mengalihkan...';
+            window.location.href = finalUrl.toString();
+            return;
         }
-    } catch(e) {
-        document.getElementById('qr-status').textContent = '⚠️ Format QR tidak dikenali.';
+
+        qrError('⚠️ QR kedaluwarsa atau tidak cocok. Minta loket menampilkan QR terbaru, lalu scan lagi.');
+        startQrCamera();
+    } catch (e) {
+        qrError('⚠️ Gagal memeriksa QR. Periksa koneksi lalu scan lagi.');
+        startQrCamera();
     }
 }
 
@@ -137,9 +205,8 @@ function closeQrScanner() {
     }
 }
 
-// Close modal if clicking backdrop
-document.getElementById('qr-modal').addEventListener('click', function(e) {
-    if (e.target === this) closeQrScanner();
-});
+// Sengaja TIDAK menutup modal saat backdrop tersentuh: pelanggan sering
+// menyentuh layar tanpa sengaja saat mengarahkan kamera. Modal hanya tertutup
+// lewat tombol X atau otomatis setelah scan BERHASIL (redirect ke status).
 </script>
 @endpush
