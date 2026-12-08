@@ -39,7 +39,7 @@ class QueueController extends Controller
             $query->where('queues.branch_id', $branchFilter);
         }
         $statusFilter = $request->query('status', '');
-        if (in_array($statusFilter, ['pending', 'active', 'called', 'completed', 'skipped', 'expired'], true)) {
+        if (in_array($statusFilter, ['pending', 'active', 'called', 'completed', 'skipped', 'expired', 'cancelled'], true)) {
             $query->where('queues.status', $statusFilter);
         }
         $barberFilter = $request->query('barber_id', '');
@@ -237,6 +237,42 @@ class QueueController extends Controller
         }
 
         return back()->with('success', "⚠️ Antrean #{$queue->queue_number} telah dilewati.{$info}");
+    }
+
+    /**
+     * Batalkan antrean dari loket (salah input, pelanggan batal, dsb).
+     * Berbeda dari "Lewati": antrean ini tidak ditawarkan untuk diselamatkan.
+     */
+    public function cancel(Queue $queue): RedirectResponse
+    {
+        if (! in_array($queue->status, [Queue::STATUS_PENDING, Queue::STATUS_ACTIVE, Queue::STATUS_CALLED], true)) {
+            return back()->with('error', 'Hanya antrean yang masih berjalan yang dapat dibatalkan.');
+        }
+
+        $queue->update([
+            'status'       => Queue::STATUS_CANCELLED,
+            'cancelled_at' => now(),
+            'priority'     => 0,
+        ]);
+
+        if (! $queue->isGuest()) {
+            try {
+                \Illuminate\Support\Facades\Bus::dispatchSync(new SendQueuePushNotification($queue->id, 'cancelled'));
+            } catch (\Throwable $e) {
+                // Silent — push failure must not block queue management
+            }
+        }
+
+        // Antrean di belakang naik satu posisi
+        self::notifyNewlyNear($queue);
+
+        // Kursi kosong → antrean prioritas hasil penyelamatan langsung dipanggil
+        $autoCalled = app(\App\Services\QueueRescueService::class)->autoCallPriority($queue->barber_id);
+        if ($autoCalled) {
+            self::notifyNewlyNear($autoCalled);
+        }
+
+        return back()->with('success', "🚫 Antrean #{$queue->queue_number} telah dibatalkan.");
     }
 
     /**

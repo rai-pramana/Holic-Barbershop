@@ -73,9 +73,10 @@ class QueueRescueService
         $skippedAt = now();
         $deadline  = $this->deadlineFor($queue->branch, $queue->service, $skippedAt);
 
-        // Di luar jam operasional (tutup − durasi sudah lewat): tidak ada waktu
-        // scan ulang → langsung hangus.
-        $expiredNow = $deadline->lessThanOrEqualTo($skippedAt);
+        // Di luar jam operasional (tutup − durasi sudah lewat) atau antrean
+        // walk-in (OTS, tanpa akun untuk scan ulang) → tidak ada masa
+        // penyelamatan, langsung hangus.
+        $expiredNow = $queue->isGuest() || $deadline->lessThanOrEqualTo($skippedAt);
 
         $queue->update([
             'status'          => $expiredNow ? Queue::STATUS_EXPIRED : Queue::STATUS_SKIPPED,
@@ -85,7 +86,8 @@ class QueueRescueService
             'priority'        => 0,
         ]);
 
-        if ($notify) {
+        // Walk-in tidak punya perangkat/akun customer → tidak perlu push.
+        if ($notify && ! $queue->isGuest()) {
             // Jangan pernah menggagalkan aksi loket karena push bermasalah.
             try {
                 Bus::dispatchSync(new SendQueuePushNotification($queue->id, $expiredNow ? 'hangus' : 'skipped'));
@@ -113,7 +115,9 @@ class QueueRescueService
             $this->markSkipped($queue, notify: false);
 
             try {
-                SendQueuePushNotification::dispatch($queue->id, $queue->fresh()->status === Queue::STATUS_EXPIRED ? 'hangus' : 'skipped');
+                if (! $queue->isGuest()) {
+                    SendQueuePushNotification::dispatch($queue->id, $queue->fresh()->status === Queue::STATUS_EXPIRED ? 'hangus' : 'skipped');
+                }
             } catch (\Throwable $e) {
                 Log::warning('Push auto-skip failed (non-fatal)', ['queue_id' => $queue->id, 'error' => $e->getMessage()]);
             }
@@ -146,7 +150,9 @@ class QueueRescueService
             ]);
 
             try {
-                SendQueuePushNotification::dispatch($queue->id, 'hangus');
+                if (! $queue->isGuest()) {
+                    SendQueuePushNotification::dispatch($queue->id, 'hangus');
+                }
             } catch (\Throwable $e) {
                 Log::warning('Push hangus failed (non-fatal)', ['queue_id' => $queue->id, 'error' => $e->getMessage()]);
             }

@@ -64,6 +64,7 @@ class RekapController extends Controller
         $completed  = (clone $base)->where('status', 'completed')->count();
         $skipped    = (clone $base)->where('status', 'skipped')->count();
         $expired    = (clone $base)->where('status', 'expired')->count();
+        $cancelled  = (clone $base)->where('status', 'cancelled')->count();
         $active     = (clone $base)->whereIn('status', ['active', 'called', 'pending'])->count();
 
         $checkedIn   = (clone $base)->whereNotNull('checked_in_at')->count();
@@ -101,6 +102,7 @@ class RekapController extends Controller
                 $done  = $rows->where('status', 'completed')->sum('c');
                 $skip  = $rows->where('status', 'skipped')->sum('c');
                 $exp   = $rows->where('status', 'expired')->sum('c');
+                $cancel = $rows->where('status', 'cancelled')->sum('c');
                 $rate  = $total > 0 ? round($done / $total * 100) : 0;
                 return [
                     'name'     => $barber->name,
@@ -109,6 +111,7 @@ class RekapController extends Controller
                     'completed'=> $done,
                     'skipped'  => $skip,
                     'expired'  => $exp,
+                    'cancelled'=> $cancel,
                     'rate'     => $rate,
                 ];
             })
@@ -157,7 +160,7 @@ class RekapController extends Controller
 
         return view('admin.rekap.index', compact(
             'from', 'to', 'preset', 'branches', 'branchId',
-            'total', 'completed', 'skipped', 'expired', 'active',
+            'total', 'completed', 'skipped', 'expired', 'cancelled', 'active',
             'attendRate', 'completeRate', 'avgMinutes',
             'barberStats', 'serviceStats',
             'hourlyData', 'hourlyMax', 'peakHour',

@@ -260,13 +260,13 @@ class QueueController extends Controller
 
         $query = Queue::with(['branch', 'barber', 'service'])
             ->where('customer_id', $user->id)
-            ->whereIn('status', ['completed', 'skipped', 'expired'])
+            ->whereIn('status', ['completed', 'skipped', 'expired', 'cancelled'])
             // Tiebreaker id: created_at bisa kembar (seed/import detik sama) —
             // tanpa ini urutan antar-query tidak deterministik, baris bocor ke 2 halaman
             ->orderBy('queues.created_at', 'desc')
             ->orderBy('queues.id', 'desc');
 
-        if ($request->filled('status') && in_array($request->status, ['completed', 'skipped', 'expired'], true)) {
+        if ($request->filled('status') && in_array($request->status, ['completed', 'skipped', 'expired', 'cancelled'], true)) {
             $query->where('queues.status', $request->status);
         }
 
@@ -318,6 +318,7 @@ class QueueController extends Controller
             $skipped = Queue::where('customer_id', $user->id)
                 ->where('branch_id', $branch->id)
                 ->where('status', Queue::STATUS_SKIPPED)
+                ->whereNull('guest_name')
                 ->whereDate('created_at', today())
                 ->orderByDesc('id')
                 ->first();

@@ -33,7 +33,7 @@
     {{-- Queue Status Summary --}}
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-6">
         <h3 class="font-bold text-gray-900 mb-4">Status Antrean Hari Ini</h3>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3">
             @php
             $statusCards = [
                 ['key' => 'pending',   'label' => 'Menunggu',    'cls' => 'bg-yellow-50  border-yellow-200 text-yellow-800'],
@@ -42,6 +42,7 @@
                 ['key' => 'completed', 'label' => 'Selesai',     'cls' => 'bg-green-50   border-green-200  text-green-800'],
                 ['key' => 'skipped',   'label' => 'Dilewati',    'cls' => 'bg-red-50     border-red-200    text-red-700'],
                 ['key' => 'expired',   'label' => 'Kedaluwarsa', 'cls' => 'bg-gray-50    border-gray-200   text-gray-600'],
+                ['key' => 'cancelled', 'label' => 'Dibatalkan',  'cls' => 'bg-rose-50    border-rose-200    text-rose-700'],
             ];
             @endphp
             @foreach($statusCards as $s)

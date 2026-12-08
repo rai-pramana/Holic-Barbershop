@@ -119,6 +119,14 @@
                                     Lewati
                                 </button>
                             </form>
+                            <form method="POST" action="{{ route('admin.queues.cancel', $activeQ) }}"
+                                  onsubmit="return confirm('Batalkan antrean {{ $activeQ->queue_number }}? Antrean ini tidak bisa diselamatkan lagi.')">
+                                @csrf
+                                <button type="submit" class="w-full bg-white text-red-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-red-50 border border-red-200 transition-colors flex items-center justify-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    Batalkan
+                                </button>
+                            </form>
                         </div>
                     </div>
                     @else
@@ -144,7 +152,7 @@
                             <p class="text-xs text-gray-500 italic truncate" title="{{ $q->notes }}">📝 {{ $q->notes }}</p>
                             @endif
                         </div>
-                        <div class="flex-shrink-0">
+                        <div class="flex-shrink-0 flex items-center gap-1.5">
                             @if($q->status === 'active' && !$activeQ)
                             <form method="POST" action="{{ route('admin.queues.call', $q) }}">@csrf
                                 <button type="submit" class="bg-gradient-to-r from-gray-900 to-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 flex items-center gap-1">
@@ -157,6 +165,14 @@
                             @else
                             <span class="text-xs font-semibold bg-gray-50 border border-gray-200 text-gray-600 px-2 py-1 rounded-lg">Menunggu</span>
                             @endif
+                            <form method="POST" action="{{ route('admin.queues.cancel', $q) }}"
+                                  onsubmit="return confirm('Batalkan antrean {{ $q->queue_number }}? Antrean ini tidak bisa diselamatkan lagi.')">
+                                @csrf
+                                <button type="submit" title="Batalkan antrean"
+                                        class="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </form>
                         </div>
                     </div>
                     @empty

@@ -78,6 +78,11 @@ class SendQueuePushNotification implements ShouldQueue
                 "Batas waktu penyelamatan antrean {$queue->queue_number} sudah lewat. "
                     . 'Silakan ambil antrean baru bila masih ingin dilayani.',
             ],
+            'cancelled' => [
+                'Antrean Dibatalkan',
+                "Antrean {$queue->queue_number} dibatalkan oleh petugas {$branchName}. "
+                    . 'Silakan ambil antrean baru bila masih ingin dilayani.',
+            ],
             'near' => [
                 'Sebentar Lagi Giliran Anda!',
                 $this->nearLevel === 1

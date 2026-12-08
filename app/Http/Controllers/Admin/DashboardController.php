@@ -30,6 +30,7 @@ class DashboardController extends Controller
             'completed' => $todayQueues->where('status', 'completed')->count(),
             'skipped'   => $todayQueues->where('status', 'skipped')->count(),
             'expired'   => $todayQueues->where('status', 'expired')->count(),
+            'cancelled' => $todayQueues->where('status', 'cancelled')->count(),
         ];
 
         $recentQueues = Queue::with(['customer', 'barber', 'service', 'branch'])

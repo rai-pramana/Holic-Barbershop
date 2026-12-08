@@ -35,7 +35,7 @@
         @include('components.filter-dropdown', [
             'id' => 'c-status', 'name' => 'status', 'label' => '',
             'icon' => '<svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
-            'options' => ['completed'=>'Selesai','skipped'=>'Dilewati','expired'=>'Kedaluwarsa'],
+            'options' => ['completed'=>'Selesai','skipped'=>'Dilewati','expired'=>'Kedaluwarsa','cancelled'=>'Dibatalkan'],
             'value' => request('status', ''),
             'allLabel' => 'Semua Status',
             'formId' => 'cust-history-form',
@@ -50,6 +50,7 @@
                 <div class="w-14 sm:w-16 h-12 sm:h-14 px-1 rounded-2xl flex items-center justify-center font-black text-base sm:text-lg font-mono flex-shrink-0
                     @if($queue->status === 'completed') bg-emerald-50 text-emerald-700
                     @elseif($queue->status === 'skipped') bg-red-50 text-red-500
+                    @elseif($queue->status === 'cancelled') bg-rose-50 text-rose-600
                     @else bg-amber-50 text-amber-600 @endif">
                     {{ $queue->queue_number }}
                 </div>
@@ -60,6 +61,7 @@
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold flex-shrink-0 whitespace-nowrap
                             @if($queue->status === 'completed') bg-emerald-100 text-emerald-700
                             @elseif($queue->status === 'skipped') bg-red-100 text-red-600
+                            @elseif($queue->status === 'cancelled') bg-rose-100 text-rose-700
                             @else bg-amber-100 text-amber-600 @endif">
                             {{ $queue->status_label }}
                         </span>
