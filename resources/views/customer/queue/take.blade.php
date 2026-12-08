@@ -33,8 +33,8 @@
         </div>
     </div>
 
-    {{-- Step indicators --}}
-    <div class="flex items-center gap-2 mb-6">
+    {{-- Step indicators (disembunyikan di HP — hanya tampil sm ke atas) --}}
+    <div class="hidden sm:flex items-center gap-2 mb-6">
         @foreach(['Pilih Layanan', 'Pilih Barber', 'Catatan'] as $i => $step)
         <div class="flex items-center gap-2 {{ $loop->last ? '' : 'flex-1' }}">
             <div class="w-6 h-6 rounded-full bg-gradient-to-br from-gray-900 to-slate-800 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">{{ $i+1 }}</div>
