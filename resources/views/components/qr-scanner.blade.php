@@ -1,4 +1,7 @@
 {{-- Modal scanner QR check-in + logika kamera (dipakai dashboard & status customer) --}}
+{{-- Ditempatkan di stack 'modals' agar berada DI LUAR #live-content: layout
+     me-refresh #live-content tiap 8 detik, jadi modal di dalamnya akan terhapus. --}}
+@push('modals')
 <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
         <div class="flex items-center justify-between p-4 border-b border-gray-100">
@@ -29,6 +32,7 @@
         </div>
     </div>
 </div>
+@endpush
 
 @push('scripts')
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -200,7 +204,8 @@ function closeQrScanner() {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     if (html5QrCode) {
-        html5QrCode.stop().catch(() => {});
+        // stop() bisa melempar error sinkron bila kamera belum pernah jalan
+        try { html5QrCode.stop().catch(() => {}); } catch (e) { /* belum berjalan */ }
         html5QrCode = null;
     }
 }

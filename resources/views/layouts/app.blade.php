@@ -216,6 +216,9 @@
     @yield('content')
 </main>
 
+{{-- Modal & elemen yang tidak boleh ikut ter-refresh oleh live polling --}}
+@stack('modals')
+
 {{-- Footer --}}
 <footer class="bg-white border-t border-gray-100 mt-auto">
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-2">
@@ -466,6 +469,10 @@ if ('serviceWorker' in navigator) {
 
     async function pollContent() {
         if (isPaused || document.hidden) return;
+
+        // Jangan refresh konten saat scanner QR terbuka
+        const qrModal = document.getElementById('qr-modal');
+        if (qrModal && !qrModal.classList.contains('hidden')) return;
 
         try {
             const url = new URL(window.location.href);
