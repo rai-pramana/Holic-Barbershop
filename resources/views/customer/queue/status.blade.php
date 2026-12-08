@@ -403,6 +403,10 @@ function showNearAlert(total) {
 
 @if($queue->isActive_or_Pending())
 async function pollStatus() {
+    // Jangan reload halaman saat customer sedang memindai QR
+    const qrModal = document.getElementById('qr-modal');
+    if (qrModal && !qrModal.classList.contains('hidden')) return;
+
     try {
         const res  = await fetch(pollUrl);
         const data = await res.json();

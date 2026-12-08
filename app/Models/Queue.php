@@ -178,7 +178,8 @@ class Queue extends Model
             $duration = (int) ($ahead->service?->duration_minutes ?? 30);
 
             if (in_array($ahead->status, [self::STATUS_CALLED, self::STATUS_ACTIVE], true)) {
-                $startedAt = $ahead->checked_in_at ?? $ahead->called_at ?? $ahead->created_at;
+                // Sedang dilayani: hitung dari saat dipanggil (fallback check-in)
+                $startedAt = $ahead->called_at ?? $ahead->checked_in_at ?? $ahead->created_at;
                 $elapsed   = (int) round(max(0, \Carbon\Carbon::parse($startedAt)->diffInMinutes(now())));
                 $minutes  += (int) max(0, $duration - $elapsed);
             } else {

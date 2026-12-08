@@ -318,7 +318,8 @@ class QueueRescueService
     }
 
     /**
-     * Baron paling luang di cabang (antrean menunggu paling sedikit).
+     * Barber paling cepat tersedia di cabang: estimasi tunggu (sisa layanan
+     * berjalan + durasi antrean menunggu) paling kecil, tie-break id.
      */
     private function leastBusyBarber(?int $branchId): ?Barber
     {
@@ -328,12 +329,8 @@ class QueueRescueService
 
         return Barber::where('branch_id', $branchId)
             ->where('is_available', true)
-            ->withCount(['queues as pending_count' => function ($q) {
-                $q->whereDate('queues.created_at', today())
-                  ->whereIn('status', ['pending', 'active']);
-            }])
-            ->orderBy('pending_count')
-            ->orderBy('id')
+            ->get()
+            ->sortBy(fn(Barber $b) => [$b->getQueueStats()['estimated_wait_minutes'], $b->id])
             ->first();
     }
 }

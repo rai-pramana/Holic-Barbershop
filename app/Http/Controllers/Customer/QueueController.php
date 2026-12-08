@@ -86,8 +86,8 @@ class QueueController extends Controller
                 return $barber;
             })
             // Sama dengan aturan auto-assign di store():
-            // 1) antrean menunggu tersedikit, 2) paling sedikit melayani hari ini.
-            ->sortBy(fn($b) => [$b->pending_count, $b->today_served_count]);
+            // 1) estimasi tunggu tercepat, 2) paling sedikit melayani hari ini.
+            ->sortBy(fn($b) => [$b->estimated_wait_minutes, $b->today_served_count]);
 
         // Info jendela waktu: dipakai UI untuk menandai barber yang antreannya
         // tidak akan selesai sebelum cabang tutup.
@@ -134,20 +134,23 @@ class QueueController extends Controller
             ->where('branch_id', $branch->id)
             ->firstOrFail();
 
-        // Select barber: manual or auto (fastest)
+        Queue::expirePending();
+
+        // Select barber: manual or auto (paling cepat selesai)
         if ($request->filled('barber_id')) {
             $barber = Barber::where('id', $request->barber_id)
                 ->where('branch_id', $branch->id)
                 ->where('is_available', true)
                 ->firstOrFail();
         } else {
-            // Auto-assign: 1) antrean menunggu paling sedikit,
-            // 2) bila sama → yang paling sedikit melayani hari ini.
+            // Auto-assign berdasarkan ESTIMASI TUNGGU (bukan jumlah antrean):
+            // barber dengan 1 antrean panjang bisa lebih lama dari barber
+            // dengan 2 antrean pendek. Tie-break: paling sedikit melayani.
             $barber = Barber::query()
                 ->where('branch_id', $branch->id)
                 ->where('is_available', true)
                 ->get()
-                ->sortBy(fn($b) => [$b->getPendingQueueCount(), $b->getTodayServedCount()])
+                ->sortBy(fn($b) => [$b->getQueueStats()['estimated_wait_minutes'], $b->getTodayServedCount()])
                 ->first();
 
             if (!$barber) {

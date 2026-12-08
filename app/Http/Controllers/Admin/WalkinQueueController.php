@@ -101,7 +101,7 @@ class WalkinQueueController extends Controller
             $barber = Barber::where('branch_id', $branch->id)
                 ->where('is_available', true)
                 ->get()
-                ->sortBy(fn($b) => $b->getPendingQueueCount())
+                ->sortBy(fn($b) => [$b->getQueueStats()['estimated_wait_minutes'], $b->getTodayServedCount()])
                 ->first();
 
             if (!$barber) {
@@ -110,6 +110,7 @@ class WalkinQueueController extends Controller
         }
 
         // Aturan jam tutup: antrean walk-in juga harus selesai sebelum cabang tutup.
+        \App\Models\Queue::expirePending();
         $window = app(\App\Services\QueueWindowService::class)->evaluate($branch, $barber, $service);
         if (! $window['ok']) {
             return back()->withInput()->with(
