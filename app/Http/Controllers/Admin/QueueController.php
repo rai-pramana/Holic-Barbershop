@@ -140,7 +140,20 @@ class QueueController extends Controller
             ->take(8)
             ->get();
 
-        return view('admin.queues.manage', compact('branches', 'openBranches', 'selectedBranch', 'selectedIsClosed', 'barbers', 'recent'));
+        // Antrean dilewati (manual maupun auto-skip) yang masih bisa diselamatkan
+        $rescuable = collect();
+        if ($selectedBranch) {
+            $rescuable = Queue::with(['customer', 'barber', 'service'])
+                ->where('branch_id', $selectedBranch->id)
+                ->where('status', Queue::STATUS_SKIPPED)
+                ->whereDate('created_at', today())
+                ->whereNotNull('rescue_deadline')
+                ->where('rescue_deadline', '>', now())
+                ->orderBy('rescue_deadline')
+                ->get();
+        }
+
+        return view('admin.queues.manage', compact('branches', 'openBranches', 'selectedBranch', 'selectedIsClosed', 'barbers', 'recent', 'rescuable'));
     }
 
     /**
@@ -282,18 +295,7 @@ class QueueController extends Controller
      */
     private static function notifyNewlyNear(Queue $changed): void
     {
-        try {
-            foreach (Queue::newlyNear($changed) as [$candidate, $level]) {
-                $candidate->update(['notified_near_at' => now(), 'notified_near_level' => $level]);
-                \Illuminate\Support\Facades\Bus::dispatchSync(
-                    new SendQueuePushNotification($candidate->id, 'near', $level)
-                );
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Push near failed (non-fatal)', [
-                'queue_id' => $changed->id, 'error' => $e->getMessage(),
-            ]);
-        }
+        app(\App\Services\QueueRescueService::class)->notifyNear($changed);
     }
 
     /**

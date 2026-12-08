@@ -114,6 +114,9 @@ class QueueRescueService
             // Notifikasi dikirim lewat queue worker (bisa banyak antrean sekaligus).
             $this->markSkipped($queue, notify: false);
 
+            // Samakan dengan "Lewati" manual: pelanggan di belakang dapat pembaruan estimasi
+            $this->notifyNear($queue);
+
             try {
                 if (! $queue->isGuest()) {
                     SendQueuePushNotification::dispatch($queue->id, $queue->fresh()->status === Queue::STATUS_EXPIRED ? 'hangus' : 'skipped');
@@ -292,7 +295,29 @@ class QueueRescueService
     }
 
     /**
-     * Barber paling luang di cabang (antrean menunggu paling sedikit).
+     * Kirim push "segera giliran" bertingkat (3 → 2 → 1 di depan) ke antrean
+     * yang turun level akibat perubahan $changed. Tiap level dikirim sekali
+     * (notified_near_level); kegagalan push tidak menggagalkan aksi loket.
+     *
+     * Dipakai SAMA PERSIS oleh "Lewati" manual dan auto-skip 5 menit agar
+     * pelanggan di belakang menerima pembaruan estimasi pada kedua jalur.
+     */
+    public function notifyNear(Queue $changed): void
+    {
+        try {
+            foreach (Queue::newlyNear($changed) as [$candidate, $level]) {
+                $candidate->update(['notified_near_at' => now(), 'notified_near_level' => $level]);
+                Bus::dispatchSync(new SendQueuePushNotification($candidate->id, 'near', $level));
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Push near failed (non-fatal)', [
+                'queue_id' => $changed->id, 'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Baron paling luang di cabang (antrean menunggu paling sedikit).
      */
     private function leastBusyBarber(?int $branchId): ?Barber
     {

@@ -64,6 +64,31 @@
         </div>
 
         @else
+        {{-- Antrean yang dilewati & masih dalam masa penyelamatan --}}
+        @if($rescuable->isNotEmpty())
+        <div class="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+            <p class="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-2">
+                Dilewati — masih bisa diselamatkan ({{ $rescuable->count() }})
+            </p>
+            <div class="space-y-1.5">
+                @foreach($rescuable as $r)
+                <div class="flex items-center gap-2 text-sm min-w-0">
+                    <span class="font-mono font-bold text-amber-900 flex-shrink-0">{{ $r->queue_number }}</span>
+                    <span class="truncate text-amber-900">{{ $r->customer_name }}</span>
+                    <span class="text-xs text-amber-700 truncate hidden sm:inline">{{ $r->barber?->name ?? '—' }}</span>
+                    <span class="ml-auto text-xs font-semibold text-amber-800 whitespace-nowrap">
+                        scan s.d. {{ $r->rescue_deadline->format('H:i') }}
+                    </span>
+                </div>
+                @endforeach
+            </div>
+            <p class="text-[11px] text-amber-700 mt-2">
+                Minta pelanggan scan QR cabang untuk mengaktifkan kembali antrean — akan dipanggil lebih dulu
+                (langsung bila kursi kosong).
+            </p>
+        </div>
+        @endif
+
         <div class="grid sm:grid-cols-2 gap-4" id="barber-boards">
             @foreach($barbers as $barber)
             @php
