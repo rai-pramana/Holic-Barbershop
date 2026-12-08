@@ -195,7 +195,8 @@ class Queue extends Model
     public function canRescue(): bool
     {
         return $this->status === self::STATUS_SKIPPED
-            && ! $this->isGuest() // walk-in (OTS) tidak punya akun untuk scan ulang
+            && ! $this->isGuest()          // walk-in (OTS) tidak punya akun untuk scan ulang
+            && $this->rescued_at === null  // maksimal 1x penyelamatan per antrean
             && $this->rescue_deadline !== null
             && now()->lessThan($this->rescue_deadline);
     }

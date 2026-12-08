@@ -344,8 +344,12 @@ class QueueController extends Controller
 
             if ($skipped) {
                 if (! $skipped->canRescue()) {
+                    $reason = $skipped->rescued_at
+                        ? "Antrean {$skipped->queue_number} sudah pernah diselamatkan — penyelamatan hanya 1 kali per antrean."
+                        : "Masa penyelamatan antrean {$skipped->queue_number} sudah habis — antrean hangus.";
+
                     return redirect()->route('customer.dashboard')
-                        ->with('error', "Masa penyelamatan antrean {$skipped->queue_number} sudah habis — antrean hangus. Silakan ambil antrean baru.");
+                        ->with('error', $reason . ' Silakan ambil antrean baru.');
                 }
 
                 [$rescued, $immediate] = $rescue->rescue($skipped);

@@ -240,7 +240,9 @@ class QueueController extends Controller
 
         $fresh = $queue->fresh();
         if ($fresh->status === Queue::STATUS_EXPIRED) {
-            $info = ' Antrean langsung hangus karena sudah di luar jam operasional cabang (tidak ada waktu scan ulang).';
+            $info = $fresh->rescued_at
+                ? ' Antrean hangus — batas penyelamatan hanya 1 kali per antrean.'
+                : ' Antrean langsung hangus karena sudah di luar jam operasional cabang (tidak ada waktu scan ulang).';
         } elseif ($fresh->rescue_deadline) {
             $info = ' Customer bisa scan QR lagi sebelum '
                 . $fresh->rescue_deadline->translatedFormat('H:i')

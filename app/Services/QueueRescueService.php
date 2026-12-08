@@ -73,10 +73,11 @@ class QueueRescueService
         $skippedAt = now();
         $deadline  = $this->deadlineFor($queue->branch, $queue->service, $skippedAt);
 
-        // Di luar jam operasional (tutup − durasi sudah lewat) atau antrean
-        // walk-in (OTS, tanpa akun untuk scan ulang) → tidak ada masa
-        // penyelamatan, langsung hangus.
-        $expiredNow = $queue->isGuest() || $deadline->lessThanOrEqualTo($skippedAt);
+        // Di luar jam operasional (tutup − durasi sudah lewat), antrean walk-in
+        // (OTS, tanpa akun), atau antrean yang SUDAH pernah diselamatkan →
+        // tidak ada masa penyelamatan lagi, langsung hangus.
+        $alreadyRescued = $queue->rescued_at !== null;
+        $expiredNow = $queue->isGuest() || $alreadyRescued || $deadline->lessThanOrEqualTo($skippedAt);
 
         $queue->update([
             'status'          => $expiredNow ? Queue::STATUS_EXPIRED : Queue::STATUS_SKIPPED,
