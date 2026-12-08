@@ -52,7 +52,9 @@
         @endforeach
     </div>
 
-    <form method="POST" action="{{ route('customer.queue.store', $branch) }}" id="take-queue-form" class="space-y-4">
+    <form method="POST" action="{{ route('customer.queue.store', $branch) }}" id="take-queue-form" class="space-y-4"
+          data-live-poll="off"
+          data-close-at="{{ $closeAt?->toIso8601String() }}" data-buffer="{{ $closingBuffer }}">
         @csrf
 
         {{-- Step 1: Service --}}
@@ -68,6 +70,7 @@
                 @foreach($services as $service)
                 <label for="service_{{ $service->id }}" class="cursor-pointer">
                     <input type="radio" id="service_{{ $service->id }}" name="service_id" value="{{ $service->id }}"
+                           data-duration="{{ $service->duration_minutes }}"
                            class="peer sr-only" {{ old('service_id') == $service->id ? 'checked' : '' }}>
                     <div class="border-2 border-gray-100 rounded-xl p-4 peer-checked:border-gray-400 peer-checked:bg-gray-50/60 hover:border-gray-200 transition-all h-full">
                         <div class="flex justify-between items-start gap-2 mb-1.5">
@@ -140,7 +143,8 @@
 
                 @foreach($barbers as $barber)
                 <label for="barber_{{ $barber->id }}" class="cursor-pointer">
-                    <input type="radio" id="barber_{{ $barber->id }}" name="barber_id" value="{{ $barber->id }}" class="peer sr-only">
+                    <input type="radio" id="barber_{{ $barber->id }}" name="barber_id" value="{{ $barber->id }}"
+                           data-wait="{{ $barberWaits[$barber->id] ?? 0 }}" class="peer sr-only">
                     <div class="border-2 border-gray-100 rounded-xl p-4 peer-checked:border-gray-400 peer-checked:bg-gray-50/60 hover:border-gray-200 transition-all">
                         <div class="flex items-start gap-3">
                             <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
@@ -190,6 +194,8 @@
                                     </span>
                                     @endif
                                 </div>
+                                {{-- Diisi JS: peringatan bila estimasi tidak muat sebelum tutup --}}
+                                <p class="barber-fit hidden text-[11px] font-semibold text-red-500 mt-1.5"></p>
                             </div>
                         </div>
                     </div>
@@ -249,6 +255,46 @@
 
 @push('scripts')
 <script>
+// Tandai barber yang antreannya tidak akan selesai sebelum cabang tutup.
+// Aturan sama dengan backend: selesai = sekarang + estimasi tunggu + durasi layanan.
+(function () {
+    const form = document.getElementById('take-queue-form');
+    if (!form) return;
+    const closeIso = form.dataset.closeAt;
+    if (!closeIso) return;
+
+    const closeTs = new Date(closeIso).getTime() - (parseInt(form.dataset.buffer || '0', 10) * 60000);
+    const fmt = ts => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+    function refresh() {
+        const svc = document.querySelector('input[name="service_id"]:checked');
+        if (!svc) return;
+        const duration = parseInt(svc.dataset.duration || '0', 10);
+
+        document.querySelectorAll('input[name="barber_id"][data-wait]').forEach(radio => {
+            const wait = parseInt(radio.dataset.wait || '0', 10);
+            const finish = Date.now() + (wait + duration) * 60000;
+            const label = radio.closest('label');
+            const note = label ? label.querySelector('.barber-fit') : null;
+            const fits = finish <= closeTs;
+
+            radio.disabled = !fits;
+            if (!fits && radio.checked) {
+                const auto = document.getElementById('barber_auto');
+                if (auto) auto.checked = true;
+            }
+            if (note) {
+                note.textContent = fits ? '' : 'Tidak muat sebelum tutup (est. selesai ' + fmt(finish) + ')';
+                note.classList.toggle('hidden', fits);
+            }
+            if (label) label.classList.toggle('opacity-50', !fits);
+        });
+    }
+
+    document.querySelectorAll('input[name="service_id"]').forEach(r => r.addEventListener('change', refresh));
+    refresh();
+})();
+
 document.getElementById('take-queue-form').addEventListener('submit', function() {
     const btn = document.getElementById('submit-btn');
     btn.disabled = true;

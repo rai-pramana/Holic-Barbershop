@@ -89,7 +89,15 @@ class QueueController extends Controller
             // 1) antrean menunggu tersedikit, 2) paling sedikit melayani hari ini.
             ->sortBy(fn($b) => [$b->pending_count, $b->today_served_count]);
 
-        return view('customer.queue.take', compact('branch', 'services', 'barbers'));
+        // Info jendela waktu: dipakai UI untuk menandai barber yang antreannya
+        // tidak akan selesai sebelum cabang tutup.
+        $windowSvc  = app(\App\Services\QueueWindowService::class);
+        $closeAt    = $windowSvc->closingAt($branch);
+        $barberWaits = $barbers->mapWithKeys(fn($b) => [$b->id => (int) $b->estimated_wait_minutes]);
+
+        return view('customer.queue.take', compact(
+            'branch', 'services', 'barbers', 'closeAt', 'barberWaits'
+        ) + ['closingBuffer' => \App\Services\QueueWindowService::CLOSING_BUFFER_MINUTES]);
     }
 
     /**

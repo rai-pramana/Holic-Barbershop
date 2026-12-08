@@ -474,6 +474,9 @@ if ('serviceWorker' in navigator) {
         const qrModal = document.getElementById('qr-modal');
         if (qrModal && !qrModal.classList.contains('hidden')) return;
 
+        // Jangan refresh halaman yang sedang diisi form (input user bisa hilang)
+        if (document.querySelector('[data-live-poll="off"]')) return;
+
         try {
             const url = new URL(window.location.href);
             url.searchParams.set('_poll', Date.now());
